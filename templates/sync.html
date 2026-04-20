@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% block title %}谷歌学术同步 — 自动填表小助手{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+    <!-- 页面标题 -->
+    <div class="page-header mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-icon page-icon--scholar">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-title mb-0">谷歌学术同步</h1>
+                <p class="text-muted mb-0">自动抓取您的论文列表，无需手动录入</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <!-- 左栏：同步操作 -->
+        <div class="col-lg-7">
+            <div class="sync-card">
+                <h5 class="sync-card__title">
+                    <i class="bi bi-link-45deg me-2 text-primary"></i>输入谷歌学术主页链接
+                </h5>
+
+                <div class="mb-4">
+                    <input type="url" class="form-control form-control-lg" id="scholarUrl"
+                           placeholder="https://scholar.google.com/citations?user=XXXXXXXX"
+                           value="">
+                    <div class="form-text">
+                        <i class="bi bi-question-circle me-1"></i>
+                        如何获取链接？访问 Google Scholar → 搜索您的名字 → 点击个人主页 → 复制浏览器地址栏的 URL
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg w-100" id="syncBtn" onclick="startSync()">
+                    <i class="bi bi-arrow-repeat me-2"></i>开始同步论文
+                </button>
+
+                <!-- 同步进度 -->
+                <div class="sync-progress d-none mt-4" id="syncProgress">
+                    <div class="sync-progress__indicator">
+                        <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                        <span id="syncStatusText">正在连接谷歌学术...</span>
+                    </div>
+                    <div class="progress mt-2" style="height: 6px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                             id="syncBar" style="width: 30%"></div>
+                    </div>
+                </div>
+
+                <!-- 同步结果 -->
+                <div class="sync-result d-none mt-4" id="syncResult"></div>
+
+                <!-- 预览论文 -->
+                <div id="paperPreview" class="d-none mt-4">
+                    <h6 class="fw-semibold mb-3">
+                        <i class="bi bi-eye me-2 text-info"></i>预览（前5篇）
+                    </h6>
+                    <div id="previewList"></div>
+                    <a href="{{ url_for('profile') }}" class="btn btn-success w-100 mt-3">
+                        <i class="bi bi-person-fill me-2"></i>前往个人信息页查看全部
+                    </a>
+                </div>
+            </div>
+
+            <!-- 网络提示 -->
+            <div class="alert alert-info-soft mt-4">
+                <div class="d-flex gap-3">
+                    <i class="bi bi-wifi flex-shrink-0 mt-1"></i>
+                    <div>
+                        <strong>网络说明：</strong>谷歌学术在中国大陆需要科学上网才能访问。
+                        如果同步失败，请确认网络代理已开启，或手动在「个人信息」页面添加论文。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右栏：说明 -->
+        <div class="col-lg-5">
+            <!-- 步骤说明 -->
+            <div class="info-card mb-4">
+                <h5 class="info-card__title">
+                    <i class="bi bi-list-ol text-primary me-2"></i>操作步骤
+                </h5>
+                <div class="step-list">
+                    <div class="step-list__item">
+                        <span class="step-list__num">1</span>
+                        <div>
+                            <strong>打开谷歌学术</strong><br>
+                            <span class="text-muted small">访问 scholar.google.com</span>
+                        </div>
+                    </div>
+                    <div class="step-list__item">
+                        <span class="step-list__num">2</span>
+                        <div>
+                            <strong>找到个人主页</strong><br>
+                            <span class="text-muted small">搜索您的名字并进入个人页面</span>
+                        </div>
+                    </div>
+                    <div class="step-list__item">
+                        <span class="step-list__num">3</span>
+                        <div>
+                            <strong>复制页面 URL</strong><br>
+                            <span class="text-muted small">类似：...citations?user=XXXXXX&hl=zh-CN</span>
+                        </div>
+                    </div>
+                    <div class="step-list__item">
+                        <span class="step-list__num">4</span>
+                        <div>
+                            <strong>粘贴并同步</strong><br>
+                            <span class="text-muted small">粘贴到左侧输入框，点击同步按钮</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 当前论文统计 -->
+            <div class="info-card">
+                <h5 class="info-card__title">
+                    <i class="bi bi-bar-chart-fill text-success me-2"></i>当前论文数据
+                </h5>
+                {% if user.papers %}
+                <div class="d-flex justify-content-between align-items-center py-2">
+                    <span class="text-muted">已记录论文</span>
+                    <span class="fs-4 fw-bold text-primary">{{ user.papers|length }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-top">
+                    <span class="text-muted">学术同步</span>
+                    <span class="badge bg-info-subtle text-info">
+                        {{ user.papers|selectattr('source', 'eq', 'scholar')|list|length }} 篇
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-top">
+                    <span class="text-muted">手动录入</span>
+                    <span class="badge bg-secondary-subtle text-secondary">
+                        {{ user.papers|selectattr('source', 'eq', 'manual')|list|length }} 篇
+                    </span>
+                </div>
+                {% else %}
+                <div class="text-muted text-center py-3">
+                    <i class="bi bi-inbox d-block fs-3 mb-2"></i>
+                    还没有论文数据
+                </div>
+                {% endif %}
+                <a href="{{ url_for('profile') }}" class="btn btn-outline-primary btn-sm w-100 mt-2">
+                    <i class="bi bi-pencil me-1"></i>手动管理论文
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function startSync() {
+    const url = document.getElementById('scholarUrl').value.trim();
+    if (!url) {
+        showToast('warning', '请先输入谷歌学术主页链接');
+        return;
+    }
+
+    // 显示进度
+    const btn = document.getElementById('syncBtn');
+    const progress = document.getElementById('syncProgress');
+    const result = document.getElementById('syncResult');
+    const preview = document.getElementById('paperPreview');
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>同步中...';
+    progress.classList.remove('d-none');
+    result.classList.add('d-none');
+    preview.classList.add('d-none');
+
+    const steps = [
+        '正在连接谷歌学术...',
+        '正在解析作者主页...',
+        '正在抓取论文列表...',
+        '正在处理数据...',
+    ];
+    let step = 0;
+    const bar = document.getElementById('syncBar');
+    const statusText = document.getElementById('syncStatusText');
+
+    const stepTimer = setInterval(() => {
+        step = Math.min(step + 1, steps.length - 1);
+        statusText.textContent = steps[step];
+        bar.style.width = ((step + 1) / steps.length * 80) + '%';
+    }, 1500);
+
+    // AJAX 请求
+    const formData = new FormData();
+    formData.append('scholar_url', url);
+
+    fetch('/sync', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            clearInterval(stepTimer);
+            bar.style.width = '100%';
+            progress.classList.add('d-none');
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>开始同步论文';
+
+            result.classList.remove('d-none');
+            if (data.success) {
+                result.innerHTML = `
+                <div class="alert alert-success-soft">
+                    <i class="bi bi-check-circle-fill me-2 text-success"></i>
+                    <strong>${data.message}</strong>
+                </div>`;
+
+                // 显示预览
+                if (data.papers && data.papers.length > 0) {
+                    preview.classList.remove('d-none');
+                    const list = document.getElementById('previewList');
+                    list.innerHTML = data.papers.map((p, i) => `
+                    <div class="paper-preview-item">
+                        <span class="paper-num">${i+1}</span>
+                        <div>
+                            <div class="fw-medium">${p.title || '未知题目'}</div>
+                            <div class="text-muted small">
+                                ${p.journal ? p.journal + '，' : ''}${p.year || ''}
+                                ${p.citations ? '· ' + p.citations + ' 引用' : ''}
+                            </div>
+                        </div>
+                    </div>`).join('');
+                }
+            } else {
+                result.innerHTML = `
+                <div class="alert alert-danger-soft">
+                    <i class="bi bi-x-circle-fill me-2 text-danger"></i>
+                    <strong>同步失败：</strong>${data.message}
+                </div>`;
+            }
+        })
+        .catch(err => {
+            clearInterval(stepTimer);
+            progress.classList.add('d-none');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>开始同步论文';
+            result.classList.remove('d-none');
+            result.innerHTML = `
+            <div class="alert alert-danger-soft">
+                <i class="bi bi-x-circle-fill me-2 text-danger"></i>
+                请求失败，请检查网络连接
+            </div>`;
+        });
+}
+</script>
+{% endblock %}

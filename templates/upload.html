@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% block title %}上传模板 — 自动填表小助手{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+    <!-- 页面标题 -->
+    <div class="page-header mb-5">
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="page-icon page-icon--primary">
+                <i class="bi bi-cloud-upload-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-title mb-0">上传模板</h1>
+                <p class="text-muted mb-0">上传包含占位符的 Word 或 Excel 模板，自动完成填表</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <!-- 左栏：上传区 -->
+        <div class="col-lg-7">
+            {% if not uploaded %}
+            <!-- 上传表单 -->
+            <div class="upload-card">
+                <form id="uploadForm" action="{{ url_for('upload') }}" method="post"
+                      enctype="multipart/form-data">
+
+                    <!-- 拖拽上传区域 -->
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone__content" id="dropContent">
+                            <div class="drop-zone__icon">
+                                <i class="bi bi-cloud-upload"></i>
+                            </div>
+                            <p class="drop-zone__text">
+                                <strong>拖拽文件到此处</strong><br>
+                                <span class="text-muted">或者</span>
+                            </p>
+                            <label for="fileInput" class="btn btn-primary px-4">
+                                <i class="bi bi-folder2-open me-2"></i>选择文件
+                            </label>
+                            <input type="file" id="fileInput" name="file"
+                                   accept=".docx,.xlsx" class="d-none" required>
+                            <p class="drop-zone__hint mt-3">
+                                <i class="bi bi-info-circle me-1"></i>
+                                支持 <strong>.docx</strong>（Word）和 <strong>.xlsx</strong>（Excel），最大 16MB
+                            </p>
+                        </div>
+
+                        <!-- 选中文件预览 -->
+                        <div class="drop-zone__preview d-none" id="filePreview">
+                            <div class="file-preview-icon" id="previewIcon">
+                                <i class="bi bi-file-earmark-word"></i>
+                            </div>
+                            <div class="file-preview-info">
+                                <div class="file-preview-name" id="previewName">文件名</div>
+                                <div class="file-preview-size" id="previewSize">文件大小</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto"
+                                    id="clearFile">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 进度条 -->
+                    <div class="upload-progress d-none mt-3" id="uploadProgress">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="text-muted">正在上传并分析...</small>
+                            <small class="text-muted" id="progressPct">0%</small>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                 id="progressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="uploadBtn" disabled>
+                        <i class="bi bi-search me-2"></i>分析模板占位符
+                    </button>
+                </form>
+            </div>
+
+            {% else %}
+            <!-- 上传成功：显示占位符分析结果 -->
+            <div class="upload-card">
+                <div class="upload-success-banner">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    <strong>{{ filename }}</strong> 上传成功
+                </div>
+
+                <div class="mt-4">
+                    <h5 class="fw-semibold mb-3">
+                        <i class="bi bi-braces me-2 text-primary"></i>
+                        检测到 {{ placeholders|length }} 个占位符
+                    </h5>
+
+                    {% if placeholders %}
+                    <div class="placeholder-tags mb-4">
+                        {% for ph in placeholders %}
+                        <span class="placeholder-tag">{{ '{{' }}{{ ph }}{{ '}}' }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning-soft">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        未检测到占位符（格式：<code>{{ '{{' }}字段名{{ '}}' }}</code>），请检查模板文件
+                    </div>
+                    {% endif %}
+
+                    <!-- 开始填表按钮 -->
+                    <form action="{{ url_for('fill') }}" method="post">
+                        <input type="hidden" name="filename" value="{{ save_filename }}">
+                        <button type="submit" class="btn btn-success btn-lg w-100"
+                                {% if not placeholders %}disabled{% endif %}>
+                            <i class="bi bi-lightning-fill me-2"></i>
+                            {% if placeholders %}开始自动填表{% else %}无法填表（没有占位符）{% endif %}
+                        </button>
+                    </form>
+
+                    <a href="{{ url_for('upload') }}" class="btn btn-outline-secondary w-100 mt-2">
+                        <i class="bi bi-arrow-left me-2"></i>重新上传
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 右栏：说明面板 -->
+        <div class="col-lg-5">
+            <!-- 如何制作模板 -->
+            <div class="info-card mb-4">
+                <h5 class="info-card__title">
+                    <i class="bi bi-lightbulb-fill text-warning me-2"></i>如何制作模板？
+                </h5>
+                <ol class="info-card__list">
+                    <li>在 Word 或 Excel 文档中，将需要自动填充的位置写成 <code>{{ '{{' }}字段名{{ '}}' }}</code> 格式</li>
+                    <li>例如：申请人：<code>{{ '{{' }}姓名{{ '}}' }}</code>，单位：<code>{{ '{{' }}单位{{ '}}' }}</code></li>
+                    <li>保存文件为 <strong>.docx</strong> 或 <strong>.xlsx</strong> 格式</li>
+                    <li>上传到本工具，点击「开始填表」即可</li>
+                </ol>
+            </div>
+
+            <!-- 支持的占位符 -->
+            <div class="info-card mb-4">
+                <h5 class="info-card__title">
+                    <i class="bi bi-list-check text-success me-2"></i>支持的占位符
+                </h5>
+                <div class="tag-list">
+                    {% raw %}
+                    <span class="badge bg-primary-subtle text-primary">{{姓名}}</span>
+                    <span class="badge bg-primary-subtle text-primary">{{单位}}</span>
+                    <span class="badge bg-primary-subtle text-primary">{{邮箱}}</span>
+                    <span class="badge bg-primary-subtle text-primary">{{联系电话}}</span>
+                    <span class="badge bg-info-subtle text-info">{{职称}}</span>
+                    <span class="badge bg-info-subtle text-info">{{研究方向}}</span>
+                    <span class="badge bg-success-subtle text-success">{{日期}}</span>
+                    <span class="badge bg-success-subtle text-success">{{年份}}</span>
+                    <span class="badge bg-warning-subtle text-warning">{{项目列表}}</span>
+                    <span class="badge bg-warning-subtle text-warning">{{论文列表}}</span>
+                    <span class="badge bg-warning-subtle text-warning">{{专利列表}}</span>
+                    {% endraw %}
+                </div>
+            </div>
+
+            <!-- 下载示例模板 -->
+            <div class="info-card">
+                <h5 class="info-card__title">
+                    <i class="bi bi-download text-primary me-2"></i>下载示例模板
+                </h5>
+                <p class="text-muted small mb-3">不知道怎么做模板？下载示例文件参考</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('static', filename='templates/示例模板.docx') }}"
+                       class="btn btn-outline-primary btn-sm" download>
+                        <i class="bi bi-file-earmark-word me-2"></i>Word 示例模板
+                    </a>
+                    <a href="{{ url_for('static', filename='templates/示例模板.xlsx') }}"
+                       class="btn btn-outline-success btn-sm" download>
+                        <i class="bi bi-file-earmark-excel me-2"></i>Excel 示例模板
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 拖拽上传逻辑
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+const dropContent = document.getElementById('dropContent');
+const filePreview = document.getElementById('filePreview');
+const previewName = document.getElementById('previewName');
+const previewSize = document.getElementById('previewSize');
+const previewIcon = document.getElementById('previewIcon');
+const clearFile = document.getElementById('clearFile');
+const uploadForm = document.getElementById('uploadForm');
+
+if (dropZone) {
+    // 阻止默认拖拽行为
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); });
+    });
+
+    dropZone.addEventListener('dragenter', () => dropZone.classList.add('drag-over'));
+    dropZone.addEventListener('dragover', () => dropZone.classList.add('drag-over'));
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+    dropZone.addEventListener('drop', e => {
+        dropZone.classList.remove('drag-over');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) handleFile(files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+    });
+
+    clearFile && clearFile.addEventListener('click', () => {
+        fileInput.value = '';
+        dropContent.classList.remove('d-none');
+        filePreview.classList.add('d-none');
+        uploadBtn.disabled = true;
+    });
+
+    function handleFile(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['docx', 'xlsx'].includes(ext)) {
+            showToast('danger', '不支持该文件类型，请上传 .docx 或 .xlsx');
+            return;
+        }
+        if (file.size > 16 * 1024 * 1024) {
+            showToast('danger', '文件太大，最大支持 16MB');
+            return;
+        }
+
+        // 更新预览
+        previewName.textContent = file.name;
+        previewSize.textContent = formatSize(file.size);
+        previewIcon.innerHTML = ext === 'docx'
+            ? '<i class="bi bi-file-earmark-word text-primary"></i>'
+            : '<i class="bi bi-file-earmark-excel text-success"></i>';
+
+        dropContent.classList.add('d-none');
+        filePreview.classList.remove('d-none');
+        uploadBtn.disabled = false;
+
+        // 同步到 input
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+    }
+
+    // 上传进度模拟
+    uploadForm && uploadForm.addEventListener('submit', () => {
+        const progress = document.getElementById('uploadProgress');
+        const bar = document.getElementById('progressBar');
+        const pct = document.getElementById('progressPct');
+        if (progress) {
+            progress.classList.remove('d-none');
+            let p = 0;
+            const t = setInterval(() => {
+                p += Math.random() * 15;
+                if (p > 90) p = 90;
+                bar.style.width = p + '%';
+                pct.textContent = Math.round(p) + '%';
+            }, 200);
+        }
+    });
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+</script>
+{% endblock %}

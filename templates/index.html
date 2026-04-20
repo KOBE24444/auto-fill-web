@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block title %}首页 — 自动填表小助手{% endblock %}
+
+{% block content %}
+<!-- ─── Hero 区域 ─── -->
+<section class="hero-section">
+    <div class="container-xl">
+        <div class="hero-inner">
+            <!-- 徽章 -->
+            <div class="hero-badge">
+                <i class="bi bi-stars"></i>
+                <span>智能文档处理工具</span>
+            </div>
+
+            <h1 class="hero-title">
+                让科研填表<br>
+                <span class="gradient-text">从此高效</span>
+            </h1>
+            <p class="hero-desc">
+                上传模板 → 自动识别占位符 → 一键填充个人信息<br>
+                支持 Word、Excel，同步谷歌学术，30秒完成填表
+            </p>
+
+            <!-- 快捷操作按钮 -->
+            <div class="hero-actions">
+                <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg btn-hero">
+                    <i class="bi bi-cloud-upload-fill me-2"></i>立即上传模板
+                </a>
+                <a href="{{ url_for('profile') }}" class="btn btn-outline-secondary btn-lg btn-hero">
+                    <i class="bi bi-person-fill me-2"></i>完善个人信息
+                </a>
+            </div>
+
+            <!-- 统计数据 -->
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <span class="stat-num">{{ stats.projects }}</span>
+                    <span class="stat-label">个项目</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-num">{{ stats.papers }}</span>
+                    <span class="stat-label">篇论文</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-num">{{ stats.patents }}</span>
+                    <span class="stat-label">项专利</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 装饰背景 -->
+    <div class="hero-bg-decor">
+        <div class="decor-circle decor-1"></div>
+        <div class="decor-circle decor-2"></div>
+        <div class="decor-blob"></div>
+    </div>
+</section>
+
+<!-- ─── 功能卡片区 ─── -->
+<section class="features-section">
+    <div class="container-xl">
+
+        <!-- 状态提示 -->
+        {% if not stats.profile_complete %}
+        <div class="alert alert-warning-soft d-flex align-items-center gap-3 mb-5" role="alert">
+            <div class="alert-icon">
+                <i class="bi bi-exclamation-circle-fill"></i>
+            </div>
+            <div>
+                <strong>提示：</strong>您还未完善个人信息。
+                <a href="{{ url_for('profile') }}" class="alert-link">立即前往填写 →</a>
+                填写后才能自动填入模板。
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-success-soft d-flex align-items-center gap-3 mb-5" role="alert">
+            <div class="alert-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div>
+                <strong>{{ user.name }}</strong> 您好！个人信息已完善，可以直接上传模板开始填表。
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 三大功能卡片 -->
+        <div class="row g-4 mb-5">
+            <!-- 卡片1：上传填表 -->
+            <div class="col-md-4">
+                <a href="{{ url_for('upload') }}" class="feature-card feature-card--primary">
+                    <div class="feature-card__icon">
+                        <i class="bi bi-cloud-upload-fill"></i>
+                    </div>
+                    <div class="feature-card__content">
+                        <h3 class="feature-card__title">📁 上传模板</h3>
+                        <p class="feature-card__desc">
+                            支持拖拽上传 .docx/.xlsx 模板文件，自动识别 <code>{{字段名}}</code> 格式占位符，一键生成填好的文档。
+                        </p>
+                        <div class="feature-card__action">
+                            开始上传 <i class="bi bi-arrow-right ms-1"></i>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- 卡片2：个人信息 -->
+            <div class="col-md-4">
+                <a href="{{ url_for('profile') }}" class="feature-card feature-card--info">
+                    <div class="feature-card__icon">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <div class="feature-card__content">
+                        <h3 class="feature-card__title">👤 管理信息</h3>
+                        <p class="feature-card__desc">
+                            录入姓名、单位、邮箱等基本信息，动态管理科研项目、学术论文、专利列表，数据持久化保存。
+                        </p>
+                        <div class="feature-card__action">
+                            管理信息 <i class="bi bi-arrow-right ms-1"></i>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- 卡片3：学术同步 -->
+            <div class="col-md-4">
+                <a href="{{ url_for('sync_page') }}" class="feature-card feature-card--success">
+                    <div class="feature-card__icon">
+                        <i class="bi bi-mortarboard-fill"></i>
+                    </div>
+                    <div class="feature-card__content">
+                        <h3 class="feature-card__title">🌐 同步学术</h3>
+                        <p class="feature-card__desc">
+                            输入谷歌学术作者主页 URL，自动抓取最新论文列表并同步到个人信息，告别手动录入。
+                        </p>
+                        <div class="feature-card__action">
+                            立即同步 <i class="bi bi-arrow-right ms-1"></i>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- 使用流程 -->
+        <div class="workflow-section">
+            <h2 class="section-title text-center mb-5">
+                <span class="title-accent">使用流程</span>
+                <small class="d-block text-muted fs-6 fw-normal mt-1">4 步完成，简单高效</small>
+            </h2>
+
+            <div class="workflow-steps">
+                <div class="workflow-step">
+                    <div class="step-number">01</div>
+                    <div class="step-icon"><i class="bi bi-person-fill-check"></i></div>
+                    <h4 class="step-title">完善信息</h4>
+                    <p class="step-desc">在「个人信息」页面填写基本资料，添加项目、论文、专利</p>
+                </div>
+                <div class="workflow-arrow"><i class="bi bi-chevron-right"></i></div>
+                <div class="workflow-step">
+                    <div class="step-number">02</div>
+                    <div class="step-icon"><i class="bi bi-cloud-upload-fill"></i></div>
+                    <h4 class="step-title">上传模板</h4>
+                    <p class="step-desc">拖拽或点击上传包含占位符的 Word / Excel 模板文件</p>
+                </div>
+                <div class="workflow-arrow"><i class="bi bi-chevron-right"></i></div>
+                <div class="workflow-step">
+                    <div class="step-number">03</div>
+                    <div class="step-icon"><i class="bi bi-lightning-fill"></i></div>
+                    <h4 class="step-title">一键填表</h4>
+                    <p class="step-desc">系统自动识别占位符，将个人信息填入模板，秒级完成</p>
+                </div>
+                <div class="workflow-arrow"><i class="bi bi-chevron-right"></i></div>
+                <div class="workflow-step">
+                    <div class="step-number">04</div>
+                    <div class="step-icon"><i class="bi bi-download"></i></div>
+                    <h4 class="step-title">下载结果</h4>
+                    <p class="step-desc">在「下载结果」页面获取填好的文档，直接使用</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 占位符说明 -->
+        <div class="placeholder-guide mt-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-5">
+                    <h3 class="fw-bold mb-3">📌 占位符格式说明</h3>
+                    <p class="text-muted">在您的 Word/Excel 模板中，使用以下格式的占位符，系统将自动替换：</p>
+                    <div class="placeholder-examples">
+                        <div class="placeholder-item">
+                            <code>{{姓名}}</code>
+                            <span class="arrow">→</span>
+                            <span class="value">{{ user.name or '张三' }}</span>
+                        </div>
+                        <div class="placeholder-item">
+                            <code>{{单位}}</code>
+                            <span class="arrow">→</span>
+                            <span class="value">{{ user.unit or '某某大学' }}</span>
+                        </div>
+                        <div class="placeholder-item">
+                            <code>{{邮箱}}</code>
+                            <span class="arrow">→</span>
+                            <span class="value">{{ user.email or 'xxx@edu.cn' }}</span>
+                        </div>
+                        <div class="placeholder-item">
+                            <code>{{论文列表}}</code>
+                            <span class="arrow">→</span>
+                            <span class="value text-muted">自动生成列表</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="placeholder-table-wrapper">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>占位符</th>
+                                    <th>对应信息</th>
+                                    <th>示例</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><code>{{姓名}}</code></td><td>姓名</td><td>张三</td></tr>
+                                <tr><td><code>{{单位}}</code></td><td>工作单位</td><td>XX大学</td></tr>
+                                <tr><td><code>{{邮箱}}</code></td><td>电子邮件</td><td>xxx@edu.cn</td></tr>
+                                <tr><td><code>{{联系电话}}</code></td><td>手机号码</td><td>138xxxx</td></tr>
+                                <tr><td><code>{{职称}}</code></td><td>职称</td><td>副教授</td></tr>
+                                <tr><td><code>{{日期}}</code></td><td>当前日期</td><td>2024年1月1日</td></tr>
+                                <tr><td><code>{{项目列表}}</code></td><td>科研项目</td><td>自动生成</td></tr>
+                                <tr><td><code>{{论文列表}}</code></td><td>学术论文</td><td>自动生成</td></tr>
+                                <tr><td><code>{{专利列表}}</code></td><td>专利信息</td><td>自动生成</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

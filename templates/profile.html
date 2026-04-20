@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+{% block title %}个人信息管理 — 自动填表小助手{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+    <!-- 页面标题 -->
+    <div class="page-header mb-5">
+        <div class="d-flex align-items-center gap-3">
+            <div class="page-icon page-icon--info">
+                <i class="bi bi-person-badge-fill"></i>
+            </div>
+            <div>
+                <h1 class="page-title mb-0">个人信息管理</h1>
+                <p class="text-muted mb-0">填写基本信息，管理项目、论文和专利，数据自动保存</p>
+            </div>
+        </div>
+    </div>
+
+    <form id="profileForm" action="{{ url_for('profile') }}" method="post">
+        <input type="hidden" name="action" value="save">
+        <!-- 隐藏的 JSON 字段 -->
+        <input type="hidden" name="projects_json" id="projectsJson" value="[]">
+        <input type="hidden" name="papers_json" id="papersJson" value="[]">
+        <input type="hidden" name="patents_json" id="patentsJson" value="[]">
+
+        <div class="row g-5">
+            <!-- 左栏 -->
+            <div class="col-lg-8">
+
+                <!-- ── 基本信息 ── -->
+                <div class="profile-section mb-5">
+                    <div class="profile-section__header">
+                        <div class="section-icon section-icon--primary">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <h2 class="profile-section__title">基本信息</h2>
+                    </div>
+
+                    <div class="profile-section__body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    姓名 <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" name="name"
+                                       value="{{ user.name }}" placeholder="请输入您的姓名" required>
+                                <div class="form-text">对应占位符：<code>{{姓名}}</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">
+                                    工作单位 <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" name="unit"
+                                       value="{{ user.unit }}" placeholder="如：XX大学XX学院" required>
+                                <div class="form-text">对应占位符：<code>{{单位}}</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">电子邮箱</label>
+                                <input type="email" class="form-control" name="email"
+                                       value="{{ user.email }}" placeholder="xxx@xxx.edu.cn">
+                                <div class="form-text">对应占位符：<code>{{邮箱}}</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">联系电话</label>
+                                <input type="tel" class="form-control" name="phone"
+                                       value="{{ user.phone }}" placeholder="138xxxxxxxx">
+                                <div class="form-text">对应占位符：<code>{{联系电话}}</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">职称</label>
+                                <input type="text" class="form-control" name="title"
+                                       value="{{ user.title }}" placeholder="如：副教授、研究员">
+                                <div class="form-text">对应占位符：<code>{{职称}}</code></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">研究方向</label>
+                                <input type="text" class="form-control" name="research_area"
+                                       value="{{ user.research_area }}" placeholder="如：机器学习、计算机视觉">
+                                <div class="form-text">对应占位符：<code>{{研究方向}}</code></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium">学历 / 教育背景</label>
+                                <textarea class="form-control" name="education" rows="3"
+                                          placeholder="如：2018年博士毕业于XX大学计算机科学与技术专业">{{ user.education }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── 项目列表 ── -->
+                <div class="profile-section mb-5">
+                    <div class="profile-section__header">
+                        <div class="section-icon section-icon--warning">
+                            <i class="bi bi-kanban-fill"></i>
+                        </div>
+                        <h2 class="profile-section__title">科研项目</h2>
+                        <button type="button" class="btn btn-sm btn-primary ms-auto"
+                                onclick="addProject()">
+                            <i class="bi bi-plus-lg me-1"></i>添加项目
+                        </button>
+                    </div>
+
+                    <div class="profile-section__body">
+                        <div id="projectsList">
+                            {% if projects %}
+                                {% for project in projects %}
+                                <div class="list-item-card" data-type="project" data-id="{{ loop.index0 }}">
+                                    <div class="list-item-card__header">
+                                        <span class="list-item-card__num">{{ loop.index }}</span>
+                                        <input type="text" class="form-control form-control-sm fw-medium"
+                                               placeholder="项目名称（必填）"
+                                               data-field="name" value="{{ project.name }}">
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto"
+                                                onclick="removeItem(this)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                    <div class="list-item-card__body">
+                                        <div class="row g-2">
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="起止时间（如：2022-2025）"
+                                                       data-field="period" value="{{ project.period }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="资助来源（如：国家自然科学基金）"
+                                                       data-field="funding" value="{{ project.funding }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="担任角色（如：主持人）"
+                                                       data-field="role" value="{{ project.role }}">
+                                            </div>
+                                            <div class="col-12">
+                                                <textarea class="form-control form-control-sm" rows="2"
+                                                          placeholder="项目简介（可选）"
+                                                          data-field="description">{{ project.description }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="empty-list-hint" id="projectEmpty">
+                                    <i class="bi bi-inbox"></i>
+                                    <span>还没有添加项目，点击右上角「添加项目」</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── 论文列表 ── -->
+                <div class="profile-section mb-5">
+                    <div class="profile-section__header">
+                        <div class="section-icon section-icon--info">
+                            <i class="bi bi-journal-text"></i>
+                        </div>
+                        <h2 class="profile-section__title">学术论文</h2>
+                        <div class="ms-auto d-flex gap-2">
+                            <a href="{{ url_for('sync_page') }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-mortarboard me-1"></i>同步学术
+                            </a>
+                            <button type="button" class="btn btn-sm btn-primary"
+                                    onclick="addPaper()">
+                                <i class="bi bi-plus-lg me-1"></i>添加论文
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="profile-section__body">
+                        <div id="papersList">
+                            {% if papers %}
+                                {% for paper in papers %}
+                                <div class="list-item-card" data-type="paper" data-id="{{ loop.index0 }}">
+                                    <div class="list-item-card__header">
+                                        <span class="list-item-card__num">{{ loop.index }}</span>
+                                        <input type="text" class="form-control form-control-sm fw-medium"
+                                               placeholder="论文题目（必填）"
+                                               data-field="title" value="{{ paper.title }}">
+                                        {% if paper.source == 'scholar' %}
+                                        <span class="badge bg-info-subtle text-info ms-2 flex-shrink-0">
+                                            <i class="bi bi-mortarboard me-1"></i>学术同步
+                                        </span>
+                                        {% endif %}
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-2"
+                                                onclick="removeItem(this)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                    <div class="list-item-card__body">
+                                        <div class="row g-2">
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="作者列表"
+                                                       data-field="authors" value="{{ paper.authors }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="期刊/会议名称"
+                                                       data-field="journal" value="{{ paper.journal }}">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="年份"
+                                                       data-field="year" value="{{ paper.year }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="DOI（可选）"
+                                                       data-field="doi" value="{{ paper.doi }}">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <input type="number" class="form-control form-control-sm"
+                                                       placeholder="引用次数"
+                                                       data-field="citations" value="{{ paper.citations }}">
+                                            </div>
+                                            <input type="hidden" data-field="source" value="{{ paper.source }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="empty-list-hint" id="paperEmpty">
+                                    <i class="bi bi-inbox"></i>
+                                    <span>还没有添加论文，可手动添加或从谷歌学术同步</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── 专利列表 ── -->
+                <div class="profile-section mb-5">
+                    <div class="profile-section__header">
+                        <div class="section-icon section-icon--success">
+                            <i class="bi bi-patch-check-fill"></i>
+                        </div>
+                        <h2 class="profile-section__title">专利信息</h2>
+                        <button type="button" class="btn btn-sm btn-primary ms-auto"
+                                onclick="addPatent()">
+                            <i class="bi bi-plus-lg me-1"></i>添加专利
+                        </button>
+                    </div>
+
+                    <div class="profile-section__body">
+                        <div id="patentsList">
+                            {% if patents %}
+                                {% for patent in patents %}
+                                <div class="list-item-card" data-type="patent" data-id="{{ loop.index0 }}">
+                                    <div class="list-item-card__header">
+                                        <span class="list-item-card__num">{{ loop.index }}</span>
+                                        <input type="text" class="form-control form-control-sm fw-medium"
+                                               placeholder="专利名称（必填）"
+                                               data-field="title" value="{{ patent.title }}">
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto"
+                                                onclick="removeItem(this)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                    <div class="list-item-card__body">
+                                        <div class="row g-2">
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="发明人"
+                                                       data-field="inventors" value="{{ patent.inventors }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="专利号"
+                                                       data-field="number" value="{{ patent.number }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="专利类型（发明/实用新型）"
+                                                       data-field="patent_type" value="{{ patent.patent_type }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="申请/授权年份"
+                                                       data-field="year" value="{{ patent.year }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <input type="text" class="form-control form-control-sm"
+                                                       placeholder="状态（申请中/已授权）"
+                                                       data-field="status" value="{{ patent.status }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="empty-list-hint" id="patentEmpty">
+                                    <i class="bi bi-inbox"></i>
+                                    <span>还没有添加专利，点击右上角「添加专利」</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 保存按钮 -->
+                <div class="d-flex gap-3">
+                    <button type="submit" class="btn btn-primary btn-lg flex-grow-1">
+                        <i class="bi bi-save-fill me-2"></i>保存所有信息
+                    </button>
+                    <a href="{{ url_for('upload') }}" class="btn btn-success btn-lg">
+                        <i class="bi bi-cloud-upload me-2"></i>去填表
+                    </a>
+                </div>
+            </div>
+
+            <!-- 右栏：帮助信息 -->
+            <div class="col-lg-4">
+                <div class="sticky-top" style="top: 80px;">
+                    <!-- 当前信息摘要 -->
+                    <div class="info-card mb-4">
+                        <h5 class="info-card__title">
+                            <i class="bi bi-card-checklist text-primary me-2"></i>信息摘要
+                        </h5>
+                        <ul class="list-unstyled mb-0">
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">姓名</span>
+                                <span class="fw-medium">{{ user.name or '未填写' }}</span>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">单位</span>
+                                <span class="fw-medium text-truncate ms-3" style="max-width:150px">{{ user.unit or '未填写' }}</span>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">科研项目</span>
+                                <span class="badge bg-primary-subtle text-primary">{{ projects|length }} 项</span>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">学术论文</span>
+                                <span class="badge bg-info-subtle text-info">{{ papers|length }} 篇</span>
+                            </li>
+                            <li class="d-flex justify-content-between py-2">
+                                <span class="text-muted">专利信息</span>
+                                <span class="badge bg-success-subtle text-success">{{ patents|length }} 项</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- 操作提示 -->
+                    <div class="info-card">
+                        <h5 class="info-card__title">
+                            <i class="bi bi-info-circle text-info me-2"></i>操作提示
+                        </h5>
+                        <ul class="info-card__list small text-muted">
+                            <li>姓名和单位为必填项</li>
+                            <li>论文可从谷歌学术自动同步</li>
+                            <li>点击「保存」后数据持久化存储</li>
+                            <li>修改后需重新保存才会生效</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ─── 项目/论文/专利的动态添加/删除 ───
+
+let projectCount = {{ projects|length }};
+let paperCount = {{ papers|length }};
+let patentCount = {{ patents|length }};
+
+// 添加项目
+function addProject() {
+    const container = document.getElementById('projectsList');
+    const emptyHint = document.getElementById('projectEmpty');
+    if (emptyHint) emptyHint.remove();
+
+    projectCount++;
+    const html = `
+    <div class="list-item-card animate-in" data-type="project" data-id="${projectCount}">
+        <div class="list-item-card__header">
+            <span class="list-item-card__num">${container.querySelectorAll('[data-type=project]').length + 1}</span>
+            <input type="text" class="form-control form-control-sm fw-medium" placeholder="项目名称（必填）" data-field="name">
+            <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="removeItem(this)">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+        <div class="list-item-card__body">
+            <div class="row g-2">
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="起止时间" data-field="period"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="资助来源" data-field="funding"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="担任角色" data-field="role"></div>
+                <div class="col-12"><textarea class="form-control form-control-sm" rows="2" placeholder="项目简介（可选）" data-field="description"></textarea></div>
+            </div>
+        </div>
+    </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+    renumberItems(container, 'project');
+}
+
+// 添加论文
+function addPaper() {
+    const container = document.getElementById('papersList');
+    const emptyHint = document.getElementById('paperEmpty');
+    if (emptyHint) emptyHint.remove();
+
+    paperCount++;
+    const html = `
+    <div class="list-item-card animate-in" data-type="paper" data-id="${paperCount}">
+        <div class="list-item-card__header">
+            <span class="list-item-card__num">${container.querySelectorAll('[data-type=paper]').length + 1}</span>
+            <input type="text" class="form-control form-control-sm fw-medium" placeholder="论文题目（必填）" data-field="title">
+            <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="removeItem(this)">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+        <div class="list-item-card__body">
+            <div class="row g-2">
+                <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="作者列表" data-field="authors"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="期刊/会议" data-field="journal"></div>
+                <div class="col-md-2"><input type="text" class="form-control form-control-sm" placeholder="年份" data-field="year"></div>
+                <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="DOI（可选）" data-field="doi"></div>
+                <div class="col-md-3"><input type="number" class="form-control form-control-sm" placeholder="引用次数" data-field="citations"></div>
+                <input type="hidden" data-field="source" value="manual">
+            </div>
+        </div>
+    </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+    renumberItems(container, 'paper');
+}
+
+// 添加专利
+function addPatent() {
+    const container = document.getElementById('patentsList');
+    const emptyHint = document.getElementById('patentEmpty');
+    if (emptyHint) emptyHint.remove();
+
+    patentCount++;
+    const html = `
+    <div class="list-item-card animate-in" data-type="patent" data-id="${patentCount}">
+        <div class="list-item-card__header">
+            <span class="list-item-card__num">${container.querySelectorAll('[data-type=patent]').length + 1}</span>
+            <input type="text" class="form-control form-control-sm fw-medium" placeholder="专利名称（必填）" data-field="title">
+            <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="removeItem(this)">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+        <div class="list-item-card__body">
+            <div class="row g-2">
+                <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="发明人" data-field="inventors"></div>
+                <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="专利号" data-field="number"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="专利类型" data-field="patent_type"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="年份" data-field="year"></div>
+                <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="状态" data-field="status"></div>
+            </div>
+        </div>
+    </div>`;
+    container.insertAdjacentHTML('beforeend', html);
+    renumberItems(container, 'patent');
+}
+
+// 删除条目
+function removeItem(btn) {
+    const card = btn.closest('.list-item-card');
+    const type = card.dataset.type;
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(20px)';
+    card.style.transition = 'all 0.2s ease';
+    setTimeout(() => {
+        card.remove();
+        const container = document.getElementById(type === 'project' ? 'projectsList' : type === 'paper' ? 'papersList' : 'patentsList');
+        renumberItems(container, type);
+    }, 200);
+}
+
+// 重新编号
+function renumberItems(container, type) {
+    const items = container.querySelectorAll(`[data-type="${type}"]`);
+    items.forEach((item, i) => {
+        const num = item.querySelector('.list-item-card__num');
+        if (num) num.textContent = i + 1;
+    });
+}
+
+// 收集列表数据
+function collectData(container, type) {
+    const items = container.querySelectorAll(`[data-type="${type}"]`);
+    return Array.from(items).map(item => {
+        const data = {};
+        item.querySelectorAll('[data-field]').forEach(el => {
+            data[el.dataset.field] = el.value || el.getAttribute('value') || '';
+        });
+        return data;
+    });
+}
+
+// 表单提交前序列化数据
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+    const projects = collectData(document.getElementById('projectsList'), 'project');
+    const papers = collectData(document.getElementById('papersList'), 'paper');
+    const patents = collectData(document.getElementById('patentsList'), 'patent');
+
+    document.getElementById('projectsJson').value = JSON.stringify(projects);
+    document.getElementById('papersJson').value = JSON.stringify(papers);
+    document.getElementById('patentsJson').value = JSON.stringify(patents);
+});
+</script>
+{% endblock %}

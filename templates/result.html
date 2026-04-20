@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}下载结果 — 自动填表小助手{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+    <!-- 页面标题 -->
+    <div class="page-header mb-5">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="page-icon page-icon--success">
+                    <i class="bi bi-download"></i>
+                </div>
+                <div>
+                    <h1 class="page-title mb-0">填表结果</h1>
+                    <p class="text-muted mb-0">已生成 {{ files|length }} 个文件，点击下载即可使用</p>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-2"></i>继续填表
+                </a>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-house me-2"></i>返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if files %}
+    <!-- 文件列表 -->
+    <div class="result-grid">
+        {% for file in files %}
+        <div class="result-card">
+            <div class="result-card__icon
+                {% if file.ext == 'docx' %}result-card__icon--word
+                {% else %}result-card__icon--excel{% endif %}">
+                <i class="bi bi-file-earmark-{% if file.ext == 'docx' %}word{% else %}excel{% endif %}-fill"></i>
+            </div>
+            <div class="result-card__info">
+                <div class="result-card__name" title="{{ file.name }}">{{ file.name }}</div>
+                <div class="result-card__meta">
+                    <span>
+                        <i class="bi bi-hdd me-1"></i>
+                        {% if file.size < 1024 %}{{ file.size }} B
+                        {% elif file.size < 1048576 %}{{ (file.size / 1024)|round(1) }} KB
+                        {% else %}{{ (file.size / 1048576)|round(1) }} MB{% endif %}
+                    </span>
+                    <span class="mx-2">·</span>
+                    <span><i class="bi bi-clock me-1"></i>{{ file.mtime }}</span>
+                </div>
+            </div>
+            <div class="result-card__actions">
+                <a href="{{ url_for('download', filename=file.name) }}"
+                   class="btn btn-sm btn-primary">
+                    <i class="bi bi-download me-1"></i>下载
+                </a>
+                <form action="{{ url_for('delete_output', filename=file.name) }}"
+                      method="post" class="d-inline"
+                      onsubmit="return confirm('确认删除文件？此操作不可恢复。')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- 空状态 -->
+    <div class="empty-state">
+        <div class="empty-state__icon">
+            <i class="bi bi-inbox"></i>
+        </div>
+        <h3 class="empty-state__title">还没有填好的文件</h3>
+        <p class="empty-state__desc">
+            上传模板并填表后，生成的文件会显示在这里
+        </p>
+        <div class="d-flex gap-3 justify-content-center">
+            <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-cloud-upload me-2"></i>上传模板开始填表
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
